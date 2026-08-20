@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For You 💕</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0d0510;
+      position: relative;
+    }
+
+    /* Background Image - more cinematic */
+    .bg {
+      position: fixed;
+      inset: 0;
+      background: url('bg.png') center/cover no-repeat;
+      z-index: 0;
+      filter: brightness(0.7) contrast(1.1) saturate(1.2);
+      transform: scale(1.05);
+    }
+
+    /* Stronger overlay + vignette for game feel */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at center, transparent 30%, rgba(10, 0, 15, 0.65) 100%),
+        linear-gradient(to bottom, rgba(15, 5, 25, 0.4) 0%, rgba(30, 5, 40, 0.55) 50%, rgba(10, 0, 20, 0.75) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Floating Cherry Blossoms */
+    .petals-container {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: radial-gradient(circle at 30% 30%, #ffcce0, #ff8fab);
+      border-radius: 50% 0 50% 50%;
+      opacity: 0.8;
+      animation: fall linear infinite;
+      box-shadow: 0 0 8px rgba(255, 140, 180, 0.5);
+    }
+
+    .petal::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 70% 70%, #ffeef5, transparent 65%);
+      border-radius: 50% 0 50% 50%;
+      transform: rotate(45deg);
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg) translateX(0);
+        opacity: 0;
+      }
+      10% { opacity: 0.85; }
+      90% { opacity: 0.6; }
+      100% {
+        transform: translateY(110vh) rotate(720deg) translateX(50px);
+        opacity: 0;
+      }
+    }
+
+    /* Top UI */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+    }
+
+    .score-box {
+      background: rgba(255, 80, 140, 0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 150, 190, 0.4);
+      border-radius: 50px;
+      padding: 9px 20px;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 25px rgba(255, 80, 140, 0.3), inset 0 0 12px rgba(255, 200, 220, 0.1);
+    }
+
+    .score-box span {
+      color: #ffb7d5;
+    }
+
+    /* Game Area */
+    #game-container {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 18px;
+      box-shadow: 
+        0 0 0 3px rgba(255, 120, 180, 0.25),
+        0 15px 50px rgba(0,0,0,0.6),
+        0 0 80px rgba(255, 80, 150, 0.15);
+      max-width: 95vw;
+      max-height: 68vh;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      text-align: center;
+      color: rgba(255,220,240,0.9);
+      font-size: 14px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+      pointer-events: none;
+    }
+
+    .controls kbd {
+      background: rgba(255, 100, 160, 0.3);
+      border: 1px solid rgba(255, 180, 210, 0.4);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 13px;
+      margin: 0 3px;
+    }
+
+    /* Start Screen */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 2, 15, 0.65);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      padding: 20px;
+    }
+
+    #start-screen h1 {
+      font-size: clamp(30px, 8vw, 46px);
+      color: #fff;
+      margin-bottom: 10px;
+      text-shadow: 0 0 30px rgba(255, 100, 160, 0.7), 0 4px 15px rgba(0,0,0,0.5);
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    #start-screen p {
+      color: rgba(255,230,245,0.95);
+      font-size: 16px;
+      max-width: 320px;
+      line-height: 1.55;
+      margin-bottom: 30px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #ff6b9d, #ff3d7f);
+      color: white;
+      border: none;
+      padding: 15px 46px;
+      font-size: 19px;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 60, 130, 0.5), inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.6px;
+    }
+
+    .btn:hover, .btn:active {
+      transform: scale(1.06);
+      box-shadow: 0 12px 35px rgba(255, 60, 130, 0.65);
+    }
+
+    /* Reward Screen */
+    #reward-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 2, 18, 0.8);
+      backdrop-filter: blur(12px);
+      padding: 20px;
+      text-align: center;
+      animation: fadeIn 0.9s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    #reward-screen h2 {
+      color: #ffb7d5;
+      font-size: clamp(26px, 6vw, 38px);
+      margin-bottom: 18px;
+      text-shadow: 0 0 25px rgba(255, 130, 180, 0.7);
+    }
+
+    .reward-photo {
+      max-width: min(90vw, 380px);
+      max-height: 55vh;
+      border-radius: 22px;
+      box-shadow: 
+        0 20px 60px rgba(255, 80, 140, 0.45),
+        0 0 0 5px rgba(255, 200, 220, 0.2);
+      object-fit: cover;
+      animation: photoPop 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes photoPop {
+      0% { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .reward-text {
+      color: rgba(255,240,250,0.95);
+      font-size: 17px;
+      margin-top: 22px;
+      max-width: 300px;
+      line-height: 1.5;
+    }
+
+    .hearts {
+      font-size: 30px;
+      margin-top: 14px;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    @media (max-width: 600px) {
+      .controls { font-size: 13px; bottom: 14px; }
+      canvas { border-radius: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="overlay"></div>
+  <div class="petals-container" id="petals"></div>
+
+  <div class="top-bar">
+    <div class="score-box">🌸 <span id="score">0</span> / 10</div>
+  </div>
+
+  <div id="start-screen">
+    <h1>Cherry Run 🌸</h1>
+    <p>Collect 10 cherry blossoms<br>to unlock a special surprise ✨</p>
+    <button class="btn" id="start-btn">Start Game</button>
+  </div>
+
+  <div id="game-container" style="display:none;">
+    <canvas id="game"></canvas>
+  </div>
+
+  <div class="controls" id="controls" style="display:none;">
+    Use <kbd>←</kbd> <kbd>→</kbd> or swipe left / right
+  </div>
+
+  <div id="reward-screen">
+    <h2>You did it! 💕</h2>
+    <img src="reward.jpg" alt="Special Photo" class="reward-photo" />
+    <p class="reward-text">A little surprise just for you...</p>
+    <div class="hearts">🌸 💖 🌸</div>
+  </div>
+
+  <script>
+    // ========== Petals ==========
+    const petalsContainer = document.getElementById('petals');
+    function createPetal() {
+      const petal = document.createElement('div');
+      petal.className = 'petal';
+      const size = 11 + Math.random() * 15;
+      petal.style.width = size + 'px';
+      petal.style.height = size + 'px';
+      petal.style.left = Math.random() * 100 + 'vw';
+      petal.style.animationDuration = (5.5 + Math.random() * 7) + 's';
+      petal.style.animationDelay = Math.random() * 1.5 + 's';
+      petal.style.opacity = 0.45 + Math.random() * 0.4;
+      petalsContainer.appendChild(petal);
+      setTimeout(() => petal.remove(), 15000);
+    }
+    setInterval(createPetal, 320);
+    for (let i = 0; i < 14; i++) setTimeout(createPetal, i * 180);
+
+    // ========== Game ==========
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const startScreen = document.getElementById('start-screen');
+    const gameContainer = document.getElementById('game-container');
+    const controls = document.getElementById('controls');
+    const rewardScreen = document.getElementById('reward-screen');
+    const startBtn = document.getElementById('start-btn');
+
+    let W, H, laneWidth;
+    const LANES = 3;
+    let playerLane = 1;
+    let targetLane = 1;
+    let playerX = 0;
+    let playerY;
+    let score = 0;
+    let gameRunning = false;
+    let objects = [];
+    let speed = 5;
+    let lastSpawn = 0;
+    let animId;
+    let runTime = 0;
+    let particles = [];
+    let speedLines = [];
+
+    // Load girl image as character
+    const girlImg = new Image();
+    girlImg.src = 'reward.jpg';
+    let imgLoaded = false;
+    girlImg.onload = () => { imgLoaded = true; };
+
+    function resize() {
+      const maxW = Math.min(window.innerWidth * 0.94, 440);
+      const maxH = Math.min(window.innerHeight * 0.64, 600);
+      canvas.width = maxW;
+      canvas.height = maxH;
+      W = canvas.width;
+      H = canvas.height;
+      laneWidth = W / LANES;
+      playerY = H - 110;
+      playerX = playerLane * laneWidth + laneWidth / 2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Smooth lane change
+    function updatePlayerPos() {
+      const targetX = targetLane * laneWidth + laneWidth / 2;
+      playerX += (targetX - playerX) * 0.22;
+      if (Math.abs(targetX - playerX) < 1) {
+        playerX = targetX;
+        playerLane = targetLane;
+      }
+    }
+
+    // Player (girl photo with running animation)
+    function drawPlayer() {
+      updatePlayerPos();
+      const x = playerX;
+      // running bounce
+      const bounce = Math.sin(runTime * 0.028) * 7;
+      const lean = (targetLane - playerLane) * 4;
+      const y = playerY + bounce;
+
+      // soft glow under character
+      ctx.beginPath();
+      ctx.ellipse(x, y + 48, 28, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 100, 160, 0.25)';
+      ctx.fill();
+
+      if (imgLoaded) {
+        const imgW = 72;
+        const imgH = 90;
+        // slight rotation for lean
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(lean * 0.015);
+        // circular mask-ish with rounded rect
+        ctx.beginPath();
+        ctx.roundRect(-imgW/2, -imgH/2 - 8, imgW, imgH, 18);
+        ctx.clip();
+        // draw the photo (focus more on upper body / face)
+        ctx.drawImage(girlImg, -imgW/2 - 5, -imgH/2 - 25, imgW + 10, imgH + 40);
+        ctx.restore();
+
+        // soft border glow
+        ctx.beginPath();
+        ctx.roundRect(x - imgW/2, y - imgH/2 - 8, imgW, imgH, 18);
+        ctx.strokeStyle = 'rgba(255, 180, 210, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        // fallback circle while loading
+        ctx.beginPath();
+        ctx.arc(x, y, 26, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff8fab';
+        ctx.fill();
+      }
+    }
+
+    // Spawn cherry
+    function spawnObject() {
+      const lane = Math.floor(Math.random() * LANES);
+      objects.push({
+        lane,
+        y: -50,
+        collected: false,
+        radius: 17
+      });
+    }
+
+    function createBurst(x, y) {
+      for (let i = 0; i < 10; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.5) * 7 - 2,
+          life: 1,
+          size: 3 + Math.random() * 4,
+          color: `hsl(${320 + Math.random() * 40}, 85%, ${65 + Math.random()*15}%)`
+        });
+      }
+    }
+
+    function update(dt) {
+      if (!gameRunning) return;
+      runTime += dt;
+
+      lastSpawn += dt;
+      const spawnRate = Math.max(550, 950 - score * 45);
+      if (lastSpawn > spawnRate) {
+        spawnObject();
+        lastSpawn = 0;
+      }
+
+      speed = 4.6 + score * 0.28;
+
+      for (let i = objects.length - 1; i >= 0; i--) {
+        const o = objects[i];
+        o.y += speed;
+
+        if (!o.collected) {
+          const ox = o.lane * laneWidth + laneWidth / 2;
+          const dx = Math.abs(ox - playerX);
+          const dy = Math.abs(o.y - (playerY + Math.sin(runTime * 0.028) * 7));
+          if (dx < 36 && dy < 42) {
+            o.collected = true;
+            score++;
+            scoreEl.textContent = score;
+            createBurst(ox, o.y);
+            if (score >= 10) {
+              endGame();
+              return;
+            }
+          }
+        }
+
+        if (o.y > H + 60) objects.splice(i, 1);
+      }
+
+      // speed lines
+      if (Math.random() < 0.4) {
+        speedLines.push({
+          x: Math.random() * W,
+          y: -20,
+          len: 20 + Math.random() * 40,
+          speed: speed * 1.8 + Math.random() * 3
+        });
+      }
+      for (let i = speedLines.length - 1; i >= 0; i--) {
+        speedLines[i].y += speedLines[i].speed;
+        if (speedLines[i].y > H + 30) speedLines.splice(i, 1);
+      }
+    }
+
+    function drawTrack() {
+      // dark track background with perspective feel
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, 'rgba(25, 8, 35, 0.55)');
+      grad.addColorStop(0.5, 'rgba(40, 12, 50, 0.65)');
+      grad.addColorStop(1, 'rgba(20, 5, 30, 0.75)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // neon lane dividers
+      for (let i = 1; i < LANES; i++) {
+        const x = i * laneWidth;
+        // glow
+        ctx.strokeStyle = 'rgba(255, 100, 170, 0.15)';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+        // core line
+        ctx.strokeStyle = 'rgba(255, 160, 200, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([18, 14]);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // side rails
+      ctx.strokeStyle = 'rgba(255, 120, 180, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(4, 0); ctx.lineTo(4, H);
+      ctx.moveTo(W - 4, 0); ctx.lineTo(W - 4, H);
+      ctx.stroke();
+
+      // horizontal dashed lines for speed feel
+      ctx.strokeStyle = 'rgba(255, 180, 220, 0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([12, 20]);
+      for (let y = (runTime * 0.15) % 40; y < H; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(10, y);
+        ctx.lineTo(W - 10, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawTrack();
+
+      // speed lines
+      ctx.strokeStyle = 'rgba(255, 200, 230, 0.25)';
+      ctx.lineWidth = 2;
+      speedLines.forEach(l => {
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(l.x, l.y + l.len);
+        ctx.stroke();
+      });
+
+      // cherries
+      objects.forEach(o => {
+        if (o.collected) return;
+        const x = o.lane * laneWidth + laneWidth / 2;
+        // glow
+        ctx.beginPath();
+        ctx.arc(x, o.y, 22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 80, 120, 0.2)';
+        ctx.fill();
+        // cherry body
+        ctx.beginPath();
+        ctx.arc(x - 7, o.y, 12, 0, Math.PI * 2);
+        ctx.arc(x + 7, o.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff3d6a';
+        ctx.fill();
+        // shine
+        ctx.beginPath();
+        ctx.arc(x - 10, o.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.arc(x + 4, o.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fill();
+        // stem + leaf
+        ctx.beginPath();
+        ctx.moveTo(x, o.y - 11);
+        ctx.quadraticCurveTo(x + 5, o.y - 24, x + 12, o.y - 20);
+        ctx.strokeStyle = '#2d6a4f';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x + 10, o.y - 18, 7, 3.5, 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#52b788';
+        ctx.fill();
+      });
+
+      // particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= 0.035;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      drawPlayer();
+    }
+
+    let lastTime = 0;
+    function loop(time) {
+      const dt = time - lastTime;
+      lastTime = time;
+      update(dt);
+      draw();
+      if (gameRunning) animId = requestAnimationFrame(loop);
+    }
+
+    function startGame() {
+      startScreen.style.display = 'none';
+      gameContainer.style.display = 'flex';
+      controls.style.display = 'block';
+      score = 0;
+      scoreEl.textContent = '0';
+      objects = [];
+      particles = [];
+      speedLines = [];
+      playerLane = 1;
+      targetLane = 1;
+      playerX = playerLane * laneWidth + laneWidth / 2;
+      speed = 5;
+      lastSpawn = 0;
+      runTime = 0;
+      gameRunning = true;
+      lastTime = performance.now();
+      animId = requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      cancelAnimationFrame(animId);
+      setTimeout(() => {
+        gameContainer.style.display = 'none';
+        controls.style.display = 'none';
+        rewardScreen.style.display = 'flex';
+      }, 700);
+    }
+
+    function moveLeft() {
+      if (targetLane > 0) targetLane--;
+    }
+    function moveRight() {
+      if (targetLane < LANES - 1) targetLane++;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!gameRunning) return;
+      if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+      if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+    });
+
+    let touchStartX = 0;
+    canvas.addEventListener('touchstart', e => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', e => {
+      if (!gameRunning) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 35) {
+        if (dx > 0) moveRight();
+        else moveLeft();
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('click', e => {
+      if (!gameRunning) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const lane = Math.floor(x / (rect.width / LANES));
+      if (lane >= 0 && lane < LANES) targetLane = lane;
+    });
+
+    startBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
